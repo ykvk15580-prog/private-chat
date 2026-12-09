@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Private Auto-Delete Chat</title>
+    <script src="https://cloudflare.com"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: #121212; color: white; display: flex; justify-content: center; padding: 20px; margin: 0; }
+        .box { background: #1e1e1e; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        input, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: none; box-sizing: border-box; font-size: 16px; }
+        input { background: #2c2c2c; color: white; }
+        button { background: #00a884; color: white; font-weight: bold; cursor: pointer; }
+        #chat-box { height: 320px; overflow-y: auto; background: #262626; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
+        .hidden { display: none; }
+        .status { color: #888; font-size: 12px; text-align: center; margin: 5px 0; }
+        .msg { background: #333; padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; word-wrap: break-word; }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <div id="login-screen">
+        <h2 style="text-align:center;">प्राइवेट चैट</h2>
+        <p style="color:#aaa; text-align:center; font-size:14px;">ऑफलाइन होते ही सारे मैसेज अपने आप डिलीट हो जाएंगे।</p>
+        <button onclick="googleLogin()">Google से Sign-in करें</button>
+    </div>
+
+    <div id="room-screen" class="hidden">
+        <h3>नमस्ते, <span id="user-name" style="color:#00a884;"></span>!</h3>
+        <p style="font-size:14px; color:#ccc;">नया ग्रुप बनाने या जुड़ने के लिए एक गुप्त पासवर्ड डालें:</p>
+        <input type="text" id="room-password" placeholder="गुप्त पासवर्ड लिखें (जैसे: Secret99)">
+        <button onclick="joinChat()">ग्रुप में प्रवेश करें</button>
+    </div>
+
+    <div id="chat-screen" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h4>ग्रुप: <span id="current-room" style="color:#00a884;"></span></h4>
+            <button onclick="location.reload()" style="width:auto; padding:6px 12px; background:#d9534f; font-size:12px;">बाहर निकलें</button>
+        </div>
+        <div id="chat-box"></div>
+        <input type="text" id="msg-input" placeholder="मैसेज लिखें...">
+        <button onclick="sendMessage()">भेजें</button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAuth, signInWithPopup, GoogleAuthProvider } from "https://gstatic.com";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDtmgX59C5oEf8UbsZ6lvw7fudPycOxBvE",
+        authDomain: "https://firebaseapp.com",
+        projectId: "privatechat-95532",
+        storageBucket: "privatechat-95532.firebasestorage.app",
+        messagingSenderId: "502339339531",
+        appId: "1:502339339531:web:f1de2cccdb560388d80e0e",
+        measurementId: "G-7EKC2B5F3K"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    const socket = io();
+
+    let currentUser = "";
+    let currentRoom = "";
+
+    window.googleLogin = function() {
+        signInWithPopup(auth, provider).then((result) => {
+            currentUser = result.user.displayName;
+            document.getElementById('user-name').innerText = currentUser;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('room-screen').classList.remove('hidden');
+        }).catch((error) => {
+            alert("लॉगिन एरर: " + error.message);
+        });
+    }
+
+    window.joinChat = function() {
+        currentRoom = document.getElementById('room-password').value.trim();
+        if (!currentRoom) return alert("कृपया पासवर्ड डालें!");
+        
+        document.getElementById('current-room').innerText = currentRoom;
+        document.getElementById('room-screen').classList.add('hidden');
+        document.getElementById('chat-screen').classList.remove('hidden');
+        
+        socket.emit('join', { username: currentUser, room: currentRoom });
+    }
+
+    window.sendMessage = function() {
+        const input = document.getElementById('msg-input');
+        if (input.value.trim() !== "") {
+            socket.emit('send_message', { username: currentUser, room: currentRoom, msg: input.value });
+            input.value = "";
+        }
+    }
+
+    socket.on('receive_message', function(data) {
+        const box = document.getElementById('chat-box');
+        box.innerHTML += `<div class="msg"><b style="color:#00a884;">${data.username}:</b> ${data.msg}</div>`;
+        box.scrollTop = box.scrollHeight;
+    });
+
+    socket.on('status', function(data) {
+        const box = document.getElementById('chat-box');
+        box.innerHTML += `<div class="status">${data.msg}</div>`;
+    });
+</script>
+
+</body>
+</html>
