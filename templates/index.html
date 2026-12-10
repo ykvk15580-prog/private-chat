@@ -4,110 +4,599 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#121212">
+
     <title>Private Auto-Delete Chat</title>
-    <script src="https://cloudflare.com"></script>
+
     <style>
-        body { font-family: Arial, sans-serif; background: #121212; color: white; display: flex; justify-content: center; padding: 20px; margin: 0; }
-        .box { background: #1e1e1e; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
-        input, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: none; box-sizing: border-box; font-size: 16px; }
-        input { background: #2c2c2c; color: white; }
-        button { background: #00a884; color: white; font-weight: bold; cursor: pointer; }
-        #chat-box { height: 320px; overflow-y: auto; background: #262626; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
-        .hidden { display: none; }
-        .status { color: #888; font-size: 12px; text-align: center; margin: 5px 0; }
-        .msg { background: #333; padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; word-wrap: break-word; }
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #121212;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+            margin: 0;
+        }
+
+        .box {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 430px;
+            box-shadow: 0 4px 20px #0008;
+        }
+
+        h2, h3, h4 {
+            text-align: center;
+        }
+
+        input, button {
+            width: 100%;
+            padding: 13px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+        }
+
+        input {
+            background: #303030;
+            color: white;
+            outline: 1px solid #444;
+        }
+
+        button {
+            background: #00a884;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        button:hover {
+            opacity: .9;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #chat-box {
+            height: 330px;
+            overflow-y: auto;
+            background: #262626;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 12px 0;
+        }
+
+        .msg {
+            background: #383838;
+            padding: 10px;
+            border-radius: 9px;
+            margin-bottom: 9px;
+            overflow-wrap: anywhere;
+        }
+
+        .msg b {
+            color: #00d6a5;
+        }
+
+        .status {
+            color: #aaa;
+            font-size: 12px;
+            text-align: center;
+            margin: 8px;
+        }
+
+        .error {
+            color: #ff7777;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .success {
+            color: #00d6a5;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .top h4 {
+            text-align: left;
+            overflow-wrap: anywhere;
+        }
+
+        .exit {
+            width: auto;
+            background: #d9534f;
+            font-size: 12px;
+        }
+
+        .send-row {
+            display: flex;
+            gap: 7px;
+        }
+
+        .send-row input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .send-row button {
+            width: 85px;
+        }
     </style>
 </head>
+
 <body>
 
 <div class="box">
+
+    <!-- LOGIN SCREEN -->
     <div id="login-screen">
-        <h2 style="text-align:center;">प्राइवेट चैट</h2>
-        <p style="color:#aaa; text-align:center; font-size:14px;">ऑफलाइन होते ही सारे मैसेज अपने आप डिलीट हो जाएंगे।</p>
-        <button onclick="googleLogin()">Google से Sign-in करें</button>
+
+        <h2>🔒 प्राइवेट चैट</h2>
+
+        <p style="text-align:center;color:#aaa">
+            Google से Login करके अपनी चैट शुरू करें।
+        </p>
+
+        <button id="login-btn" onclick="googleLogin()">
+            Google से Sign-in करें
+        </button>
+
+        <p id="login-error" class="error"></p>
     </div>
 
+
+    <!-- ROOM SCREEN -->
     <div id="room-screen" class="hidden">
-        <h3>नमस्ते, <span id="user-name" style="color:#00a884;"></span>!</h3>
-        <p style="font-size:14px; color:#ccc;">नया ग्रुप बनाने या जुड़ने के लिए एक गुप्त पासवर्ड डालें:</p>
-        <input type="text" id="room-password" placeholder="गुप्त पासवर्ड लिखें (जैसे: Secret99)">
-        <button onclick="joinChat()">ग्रुप में प्रवेश करें</button>
+
+        <h3>नमस्ते, <span id="user-name"></span>!</h3>
+
+        <p style="color:#ccc;text-align:center">
+            अपना गुप्त Room Code डालें।
+        </p>
+
+        <input
+            type="password"
+            id="room-password"
+            placeholder="गुप्त Room Code"
+            autocomplete="off"
+        >
+
+        <button onclick="joinChat()">
+            ग्रुप में प्रवेश करें
+        </button>
+
+        <button onclick="logout()" style="background:#555">
+            Logout
+        </button>
+
+        <p id="room-error" class="error"></p>
     </div>
 
+
+    <!-- CHAT SCREEN -->
     <div id="chat-screen" class="hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h4>ग्रुप: <span id="current-room" style="color:#00a884;"></span></h4>
-            <button onclick="location.reload()" style="width:auto; padding:6px 12px; background:#d9534f; font-size:12px;">बाहर निकलें</button>
+
+        <div class="top">
+            <h4>
+                ग्रुप:
+                <span id="current-room" style="color:#00d6a5"></span>
+            </h4>
+
+            <button class="exit" onclick="leaveChat()">
+                बाहर निकलें
+            </button>
         </div>
+
+        <p id="connection-status" class="status">
+            सर्वर से कनेक्ट हो रहा है...
+        </p>
+
         <div id="chat-box"></div>
-        <input type="text" id="msg-input" placeholder="मैसेज लिखें...">
-        <button onclick="sendMessage()">भेजें</button>
+
+        <div class="send-row">
+            <input
+                type="text"
+                id="msg-input"
+                placeholder="मैसेज लिखें..."
+                maxlength="2000"
+            >
+
+            <button id="send-btn" onclick="sendMessage()">
+                भेजें
+            </button>
+        </div>
+
+        <p id="chat-error" class="error"></p>
+
     </div>
+
 </div>
 
+
+<!-- Socket.IO Client: Flask-SocketIO इसे सर्व करता है -->
+<script src="/socket.io/socket.io.js"></script>
+
+
+<!-- FIREBASE -->
 <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getAuth, signInWithPopup, GoogleAuthProvider } from "https://gstatic.com";
 
-    const firebaseConfig = {
-        apiKey: "AIzaSyDtmgX59C5oEf8UbsZ6lvw7fudPycOxBvE",
-        authDomain: "https://firebaseapp.com",
-        projectId: "privatechat-95532",
-        storageBucket: "privatechat-95532.firebasestorage.app",
-        messagingSenderId: "502339339531",
-        appId: "1:502339339531:web:f1de2cccdb560388d80e0e",
-        measurementId: "G-7EKC2B5F3K"
-    };
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const provider = new GoogleAuthProvider();
-    const socket = io();
+import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signInWithRedirect,
+    getRedirectResult,
+    onAuthStateChanged,
+    signOut
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-    let currentUser = "";
-    let currentRoom = "";
 
-    window.googleLogin = function() {
-        signInWithPopup(auth, provider).then((result) => {
-            currentUser = result.user.displayName;
-            document.getElementById('user-name').innerText = currentUser;
-            document.getElementById('login-screen').classList.add('hidden');
-            document.getElementById('room-screen').classList.remove('hidden');
-        }).catch((error) => {
-            alert("लॉगिन एरर: " + error.message);
-        });
-    }
+// Firebase Configuration
+const firebaseConfig = {
+    apiKey: "AIzaSyDtmgX59C5oEf8UbsZ6lvw7fudPycOxBvE",
+    authDomain: "privatechat-95532.firebaseapp.com",
+    projectId: "privatechat-95532",
+    storageBucket: "privatechat-95532.firebasestorage.app",
+    messagingSenderId: "502339339531",
+    appId: "1:502339339531:web:f1de2cccdb560388d80e0e",
+    measurementId: "G-7EKC2B5F3K"
+};
 
-    window.joinChat = function() {
-        currentRoom = document.getElementById('room-password').value.trim();
-        if (!currentRoom) return alert("कृपया पासवर्ड डालें!");
-        
-        document.getElementById('current-room').innerText = currentRoom;
-        document.getElementById('room-screen').classList.add('hidden');
-        document.getElementById('chat-screen').classList.remove('hidden');
-        
-        socket.emit('join', { username: currentUser, room: currentRoom });
-    }
 
-    window.sendMessage = function() {
-        const input = document.getElementById('msg-input');
-        if (input.value.trim() !== "") {
-            socket.emit('send_message', { username: currentUser, room: currentRoom, msg: input.value });
-            input.value = "";
+// Firebase शुरू करें
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({
+    prompt: "select_account"
+});
+
+
+// Variables
+let currentUser = null;
+let currentRoom = "";
+let socket = null;
+
+
+// HTML Elements
+const loginScreen = document.getElementById("login-screen");
+const roomScreen = document.getElementById("room-screen");
+const chatScreen = document.getElementById("chat-screen");
+
+const loginError = document.getElementById("login-error");
+const roomError = document.getElementById("room-error");
+const chatError = document.getElementById("chat-error");
+
+
+// Screen बदलने का Function
+function showScreen(screen) {
+
+    loginScreen.classList.add("hidden");
+    roomScreen.classList.add("hidden");
+    chatScreen.classList.add("hidden");
+
+    screen.classList.remove("hidden");
+}
+
+
+// Error दिखाएं
+function showLoginError(message) {
+    loginError.textContent = message;
+}
+
+
+// Google Login
+window.googleLogin = async function() {
+
+    showLoginError("");
+
+    const button = document.getElementById("login-btn");
+    button.disabled = true;
+
+    try {
+
+        // मोबाइल पर Redirect Login अधिक अनुकूल है
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(
+            navigator.userAgent
+        );
+
+        if (isMobile) {
+
+            await signInWithRedirect(auth, provider);
+
+        } else {
+
+            await signInWithPopup(auth, provider);
+
         }
+
+    } catch (error) {
+
+        showLoginError("Login Error: " + error.message);
+        button.disabled = false;
+
+    }
+};
+
+
+// Login Result और पहले से Login Session जांचें
+getRedirectResult(auth).catch(error => {
+    showLoginError("Google Login Error: " + error.message);
+});
+
+onAuthStateChanged(auth, user => {
+
+    if (user) {
+
+        currentUser = user;
+
+        document.getElementById("user-name").textContent =
+            user.displayName || user.email;
+
+        showScreen(roomScreen);
+
+    } else {
+
+        currentUser = null;
+        showScreen(loginScreen);
+
+        document.getElementById("login-btn").disabled = false;
+
     }
 
-    socket.on('receive_message', function(data) {
-        const box = document.getElementById('chat-box');
-        box.innerHTML += `<div class="msg"><b style="color:#00a884;">${data.username}:</b> ${data.msg}</div>`;
-        box.scrollTop = box.scrollHeight;
+});
+
+
+// Socket.IO कनेक्शन
+function connectSocket() {
+
+    if (socket) return;
+
+    if (typeof window.io !== "function") {
+
+        document.getElementById("connection-status").textContent =
+            "Socket.IO Client लोड नहीं हुआ। Python सर्वर जांचें।";
+
+        return;
+    }
+
+    socket = window.io({
+        transports: ["websocket", "polling"]
     });
 
-    socket.on('status', function(data) {
-        const box = document.getElementById('chat-box');
-        box.innerHTML += `<div class="status">${data.msg}</div>`;
+    socket.on("connect", () => {
+
+        document.getElementById("connection-status").textContent =
+            "🟢 सर्वर से कनेक्ट हो गया";
+
+        chatError.textContent = "";
+
+        if (currentRoom && currentUser) {
+            socket.emit("join", {
+                username: currentUser.displayName || currentUser.email,
+                room: currentRoom
+            });
+        }
+
     });
+
+    socket.on("disconnect", () => {
+
+        document.getElementById("connection-status").textContent =
+            "🔴 सर्वर से कनेक्शन टूट गया";
+
+    });
+
+    socket.on("connect_error", error => {
+
+        document.getElementById("connection-status").textContent =
+            "सर्वर कनेक्शन Error: " + error.message;
+
+    });
+
+
+    // Message Receive
+    socket.on("receive_message", data => {
+
+        if (!data) return;
+
+        const box = document.getElementById("chat-box");
+
+        const message = document.createElement("div");
+        message.className = "msg";
+
+        const name = document.createElement("b");
+        name.textContent = (data.username || "User") + ": ";
+
+        const content = document.createElement("span");
+        content.textContent = data.msg || "";
+
+        message.appendChild(name);
+        message.appendChild(content);
+
+        box.appendChild(message);
+
+        box.scrollTop = box.scrollHeight;
+
+    });
+
+
+    // Status Receive
+    socket.on("status", data => {
+
+        const box = document.getElementById("chat-box");
+
+        const status = document.createElement("div");
+        status.className = "status";
+
+        status.textContent = data.msg || "";
+
+        box.appendChild(status);
+
+        box.scrollTop = box.scrollHeight;
+
+    });
+
+}
+
+
+// Room Join
+window.joinChat = function() {
+
+    roomError.textContent = "";
+
+    currentRoom = document.getElementById(
+        "room-password"
+    ).value.trim();
+
+    if (!currentRoom) {
+        roomError.textContent = "कृपया Room Code डालें!";
+        return;
+    }
+
+    if (!currentUser) {
+        roomError.textContent = "पहले Google Login करें!";
+        return;
+    }
+
+    if (!socket) {
+        connectSocket();
+    }
+
+    if (!socket) {
+        roomError.textContent = "Socket.IO उपलब्ध नहीं है!";
+        return;
+    }
+
+    document.getElementById("current-room").textContent =
+        currentRoom;
+
+    document.getElementById("chat-box").replaceChildren();
+
+    showScreen(chatScreen);
+
+    if (socket.connected) {
+
+        socket.emit("join", {
+            username: currentUser.displayName || currentUser.email,
+            room: currentRoom
+        });
+
+    }
+
+};
+
+
+// Message Send
+window.sendMessage = function() {
+
+    const input = document.getElementById("msg-input");
+
+    const message = input.value.trim();
+
+    chatError.textContent = "";
+
+    if (!message) return;
+
+    if (!socket || !socket.connected) {
+
+        chatError.textContent = "सर्वर से कनेक्शन नहीं है!";
+        return;
+
+    }
+
+    socket.emit("send_message", {
+
+        username: currentUser.displayName || currentUser.email,
+
+        room: currentRoom,
+
+        msg: message
+
+    });
+
+    input.value = "";
+
+};
+
+
+// Enter दबाकर Message भेजें
+document.getElementById("msg-input").addEventListener(
+    "keydown",
+    event => {
+
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+
+    }
+);
+
+
+// Chat से बाहर निकलना
+window.leaveChat = function() {
+
+    currentRoom = "";
+
+    document.getElementById("room-password").value = "";
+
+    showScreen(roomScreen);
+
+};
+
+
+// Logout
+window.logout = async function() {
+
+    try {
+
+        if (socket && socket.connected) {
+            socket.disconnect();
+        }
+
+        socket = null;
+        currentRoom = "";
+
+        await signOut(auth);
+
+    } catch (error) {
+
+        alert("Logout Error: " + error.message);
+
+    }
+
+};
+
 </script>
 
 </body>
-</html>
+    </html>
+    
